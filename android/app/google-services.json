@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "341229837837",
+    "project_id": "model-caldron-489709-m3",
+    "storage_bucket": "model-caldron-489709-m3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:341229837837:android:f10620996b4ce80a42ff44",
+        "android_client_info": {
+          "package_name": "com.example.appcaucuu"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCuJRMlvGYH4cIEjAQSR2KXi6ncczEqt0M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
