@@ -1,6 +1,9 @@
 import 'package:appcaucuu/service/auth_service.dart';
+import 'package:appcaucuu/view/security/ekyc_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:appcaucuu/theme/constant.dart';
+// Giả định bạn đã tạo file ekyc_screen.dart
+// import 'package:appcaucuu/screens/ekyc_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -37,7 +40,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() { _loading = true; _error = null; });
 
     try {
-      await _authService.register(
+      // Giả sử hàm register trả về một object chứa thông tin user (ví dụ: uid)
+      final newUser = await _authService.register(
         email:       _emailController.text.trim(),
         password:    _passController.text,
         fullName:    _nameController.text.trim(),
@@ -46,7 +50,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (!mounted) return;
 
-      // FIX: Sau khi đăng ký thành công → hiển thị dialog thành công rồi về login
+      // Hiển thị dialog thành công
       await showDialog(
         context: context,
         barrierDismissible: false,
@@ -68,7 +72,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               Text(
-                'Tài khoản ${_emailController.text.trim()} đã được tạo.\nVui lòng đăng nhập để tiếp tục.',
+                'Tài khoản ${_emailController.text.trim()} đã được tạo.\nVui lòng tiến hành xác thực eKYC.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
@@ -78,9 +82,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: () => Navigator.pop(context), // Đóng dialog
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-                child: const Text('Đăng nhập ngay'),
+                child: const Text('Tiếp tục (eKYC)'),
               ),
             ),
           ],
@@ -88,8 +92,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       if (!mounted) return;
-      // FIX: Pop về LoginScreen (không push MainScreen)
-      Navigator.pop(context);
+
+      // Đã ĐƯA LOGIC ĐIỀU HƯỚNG VÀO ĐÚNG HÀM XỬ LÝ:
+      // Chuyển sang màn hình EkycScreen và truyền uid (Thay thế màn hình hiện tại hoặc push mới tùy logic của bạn)
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => EkycScreen(userId: newUser?.uid ?? ''),
+        ),
+      );
 
     } catch (e) {
       setState(() => _error = e.toString());
@@ -149,13 +160,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const SizedBox(height: 16),
                       ],
 
-                      _buildField(_nameController,    'Họ và tên',        Icons.person_outlined,    TextInputType.name,   cap: TextCapitalization.words,
+                      _buildField(_nameController, 'Họ và tên', Icons.person_outlined, TextInputType.name, cap: TextCapitalization.words,
                           validator: (v) => (v == null || v.trim().length < 2) ? 'Họ tên quá ngắn' : null),
                       const SizedBox(height: 14),
-                      _buildField(_emailController,   'Email',            Icons.email_outlined,     TextInputType.emailAddress,
+                      _buildField(_emailController, 'Email', Icons.email_outlined, TextInputType.emailAddress,
                           validator: (v) => (v == null || !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(v)) ? 'Email không hợp lệ' : null),
                       const SizedBox(height: 14),
-                      _buildField(_phoneController,   'Số điện thoại',    Icons.phone_outlined,     TextInputType.phone,
+                      _buildField(_phoneController, 'Số điện thoại', Icons.phone_outlined, TextInputType.phone,
                           validator: (v) => (v == null || v.length < 10) ? 'SĐT không hợp lệ' : null),
                       const SizedBox(height: 14),
 
@@ -166,6 +177,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         decoration: InputDecoration(
                           labelText: 'Mật khẩu',
                           prefixIcon: const Icon(Icons.lock_outlined),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), // Thêm border cho đồng bộ
                           suffixIcon: IconButton(
                             icon: Icon(_obscurePass ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                             onPressed: () => setState(() => _obscurePass = !_obscurePass),
@@ -182,6 +194,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         decoration: InputDecoration(
                           labelText: 'Xác nhận mật khẩu',
                           prefixIcon: const Icon(Icons.lock_outlined),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), // Thêm border cho đồng bộ
                           suffixIcon: IconButton(
                             icon: Icon(_obscureConfirm ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                             onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
@@ -239,8 +252,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       controller: ctrl,
       keyboardType: keyboard,
       textCapitalization: cap,
-      decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), // Đồng bộ viền bo tròn
+      ),
       validator: validator,
     );
   }
 }
+

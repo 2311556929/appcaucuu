@@ -1,5 +1,5 @@
 import 'package:appcaucuu/theme/constant.dart';
-import 'package:appcaucuu/view/cau_cuu_screen.dart';
+import 'package:appcaucuu/view/sos_active_screen.dart';
 import 'package:appcaucuu/view/co_quan_screen.dart';
 import 'package:appcaucuu/app_provider.dart';
 import 'package:appcaucuu/view/nearby_agencies_screen.dart';
@@ -465,7 +465,7 @@ class _PulsingEmergencyButtonState extends State<_PulsingEmergencyButton>
         child: FloatingActionButton.extended(
           onPressed: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const CauCuuScreen()),
+            MaterialPageRoute(builder: (_) => const SosActiveScreen()),
           ),
           backgroundColor: AppColors.primary,
           heroTag: 'emergency_fab',

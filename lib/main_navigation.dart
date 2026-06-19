@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'app_provider.dart';
+import 'service/silent_mode_service.dart';
+import 'silent_mode/decoy_screens.dart';
 import 'view/auth/login_screen.dart';
 import 'view/main_screen.dart';
 
@@ -36,11 +38,53 @@ class _MainNavigationState extends State<MainNavigation> {
               await provider.refreshLocation();
             }
           });
-          return const MainScreen();
+
+          // FIX: đồng bộ với AuthWrapper - chặn bằng Silent Mode tại đây
+          // để MainNavigation không trở thành lối tắt bỏ qua chế độ ẩn.
+          return Consumer<SilentModeService>(
+            builder: (context, silentMode, _) {
+              if (silentMode.isSilentModeActive) {
+                return _MainNavSilentGate(decoy: silentMode.selectedDecoy);
+              }
+              return const MainScreen();
+            },
+          );
         }
 
         return const LoginScreen();
       },
+    );
+  }
+}
+
+/// Giống _SilentModeGate trong main.dart: hiện màn hình ngụy trang +
+/// nhấn giữ 2 giây góc trên-trái để thoát Silent Mode.
+class _MainNavSilentGate extends StatelessWidget {
+  final DecoyScreenType decoy;
+  const _MainNavSilentGate({required this.decoy});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        DecoyScreenWrapper(type: decoy),
+        Positioned(
+          top: 0,
+          left: 0,
+          child: SafeArea(
+            child: GestureDetector(
+              onLongPress: () {
+                SilentModeService.instance.deactivate();
+              },
+              child: Container(
+                width: 56,
+                height: 56,
+                color: Colors.transparent,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

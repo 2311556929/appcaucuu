@@ -1,5 +1,8 @@
 import 'package:appcaucuu/app_provider.dart';
 import 'package:appcaucuu/service/location_service.dart';
+import 'package:appcaucuu/service/silent_mode_service.dart';
+import 'package:appcaucuu/service/voice_sos_service.dart';
+import 'package:appcaucuu/silent_mode/decoy_screens.dart';
 import 'package:appcaucuu/theme/constant.dart';
 import 'package:appcaucuu/view/auth/login_screen.dart';
 import 'package:appcaucuu/view/main_screen.dart';
@@ -22,9 +25,22 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  // Tải trạng thái Silent Mode từ SharedPreferences
+  await SilentModeService.instance.loadState();
+
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AppProvider(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AppProvider()),
+        // SilentModeService đăng ký vào Provider tree để các widget đọc được
+        ChangeNotifierProvider<SilentModeService>.value(
+          value: SilentModeService.instance,
+        ),
+        // VoiceSosService: nhận dạng giọng nói kích hoạt SOS
+        ChangeNotifierProvider<VoiceSosService>.value(
+          value: VoiceSosService.instance,
+        ),
+      ],
       child: const AppCauCuu(),
     ),
   );
@@ -64,7 +80,6 @@ class _AuthWrapperState extends State<AuthWrapper> {
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          // FIX: Đổi tên thành _AppLoadingScreen tránh trùng với splash_screen.dart
           return const _AppLoadingScreen();
         }
 
@@ -75,7 +90,18 @@ class _AuthWrapperState extends State<AuthWrapper> {
             await provider.loadUserData(snapshot.data!.uid);
             await provider.refreshLocation();
           });
-          return const MainScreen();
+
+          // FIX: Silent Mode chưa thực sự ẩn app - thêm chặn tại đây.
+          // Chỉ chặn SAU khi đã đăng nhập thành công, để người dùng
+          // không bao giờ tự khóa mình khỏi luồng đăng nhập/đăng ký.
+          return Consumer<SilentModeService>(
+            builder: (context, silentMode, _) {
+              if (silentMode.isSilentModeActive) {
+                return _SilentModeGate(decoy: silentMode.selectedDecoy);
+              }
+              return const MainScreen();
+            },
+          );
         }
 
         return const LoginScreen();
@@ -84,7 +110,39 @@ class _AuthWrapperState extends State<AuthWrapper> {
   }
 }
 
-// FIX: Đổi tên từ SplashScreen → _AppLoadingScreen để không trùng với splash_screen.dart
+/// Bọc màn hình ngụy trang + cơ chế ẩn để thoát Silent Mode:
+/// nhấn giữ 2 giây vào góc trên-trái (vị trí trung lập, không có nút nào ở đó
+/// trên cả 3 màn hình ngụy trang) sẽ tắt Silent Mode và quay lại app thật.
+class _SilentModeGate extends StatelessWidget {
+  final DecoyScreenType decoy;
+  const _SilentModeGate({required this.decoy});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        DecoyScreenWrapper(type: decoy),
+        Positioned(
+          top: 0,
+          left: 0,
+          child: SafeArea(
+            child: GestureDetector(
+              onLongPress: () {
+                SilentModeService.instance.deactivate();
+              },
+              child: Container(
+                width: 56,
+                height: 56,
+                color: Colors.transparent,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _AppLoadingScreen extends StatelessWidget {
   const _AppLoadingScreen();
 

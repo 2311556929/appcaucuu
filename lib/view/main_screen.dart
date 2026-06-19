@@ -8,7 +8,6 @@ import 'package:appcaucuu/view/notifications_screen.dart';
 import 'package:appcaucuu/view/tao_tin_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:appcaucuu/theme/constant.dart';
 
 
 class MainScreen extends StatefulWidget {

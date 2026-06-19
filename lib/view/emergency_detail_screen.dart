@@ -1,11 +1,14 @@
 import 'package:appcaucuu/models/models.dart';
 import 'package:appcaucuu/service/emergency_service.dart';
+import 'package:appcaucuu/view/security/rescue_otp_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:appcaucuu/theme/constant.dart';
+// Đảm bảo import đúng 2 file này theo dự án của bạn
+// import 'package:appcaucuu/service/rescue_otp_service.dart';
+// import 'package:appcaucuu/screens/rescue_otp_screen.dart';
 
-
-class EmergencyDetailScreen extends StatelessWidget {
+class EmergencyDetailScreen extends StatefulWidget {
   final String emergencyId;
   final NotificationModel? notification;
 
@@ -16,6 +19,60 @@ class EmergencyDetailScreen extends StatelessWidget {
   });
 
   @override
+  State<EmergencyDetailScreen> createState() => _EmergencyDetailScreenState();
+}
+
+class _EmergencyDetailScreenState extends State<EmergencyDetailScreen> {
+  bool _isProcessing = false; // Trạng thái loading khi bấm nút cứu hộ
+
+  // Hàm xử lý khi "Anh hùng" nhấn nút "Tôi sẽ đến cứu"
+  Future<void> _handleAcceptRescue(EmergencyModel emergency) async {
+    setState(() => _isProcessing = true);
+
+    try {
+      // Giả định logic lấy dữ liệu Mock hoặc Token hiện tại (Thay thế bằng biến thực tế của bạn)
+      final currentUserId = "RESCUER_UID_HIEN_TAI";
+      final rescuerFcmToken = "FCM_TOKEN_CUA_BAN";
+      final victimFcmToken = "FCM_TOKEN_LAY_TU_FIRESTORE";
+
+      // GỌI HÀM TỪ EMERGENCY SERVICE MÀ BẠN VỪA THÊM Ở BƯỚC 1
+      final session = await EmergencyService.instance.acceptRescue(
+        emergencyId: emergency.id,
+        victimId: emergency.userId,
+        rescuerId: currentUserId,
+        victimFcmToken: victimFcmToken,
+        rescuerFcmToken: rescuerFcmToken,
+      );
+
+      if (!mounted) return;
+
+      if (session != null) {
+        // Mở màn hình OTP cho người cứu hộ
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => RescueOtpScreen(
+              sessionId: session.id,
+              currentUserId: currentUserId,
+              role: 'rescuer',
+            ),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Không thể tạo phiên cứu hộ. Vui lòng thử lại.')),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Lỗi: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -24,7 +81,7 @@ class EmergencyDetailScreen extends StatelessWidget {
         backgroundColor: AppColors.primary,
       ),
       body: FutureBuilder<EmergencyModel?>(
-        future: EmergencyService.instance.getEmergency(emergencyId),
+        future: EmergencyService.instance.getEmergency(widget.emergencyId),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -104,18 +161,10 @@ class EmergencyDetailScreen extends StatelessWidget {
                   ),
                 ),
                 const Divider(),
-                _InfoRow(
-                    icon: Icons.person, label: 'Họ tên', value: emergency.userName),
-                _InfoRow(
-                    icon: Icons.phone,
-                    label: 'Điện thoại',
-                    value: emergency.userPhone),
-                _InfoRow(
-                    icon: Icons.email, label: 'Email', value: emergency.userEmail),
-                _InfoRow(
-                    icon: Icons.message,
-                    label: 'Nội dung',
-                    value: emergency.message),
+                _InfoRow(icon: Icons.person, label: 'Họ tên', value: emergency.userName),
+                _InfoRow(icon: Icons.phone, label: 'Điện thoại', value: emergency.userPhone),
+                _InfoRow(icon: Icons.email, label: 'Email', value: emergency.userEmail),
+                _InfoRow(icon: Icons.message, label: 'Nội dung', value: emergency.message),
                 _InfoRow(
                   icon: Icons.access_time,
                   label: 'Thời gian',
@@ -160,8 +209,32 @@ class EmergencyDetailScreen extends StatelessWidget {
               icon: Icons.navigation,
               label: '📍 Chỉ đường đến người gặp nạn (GPS)',
               color: AppColors.primary,
-              onTap: () =>
-                  _openGps(emergency.latitude, emergency.longitude),
+              onTap: () => _openGps(emergency.latitude, emergency.longitude),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+          const Divider(),
+          const SizedBox(height: 10),
+
+          // TÍCH HỢP NÚT BẤM "TÔI SẼ ĐẾN CỨU" THEO FILE GIAO DIỆN MỚI
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: _isProcessing ? null : () => _handleAcceptRescue(emergency),
+              icon: _isProcessing
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Icon(Icons.volunteer_activism, color: Colors.white),
+              label: const Text(
+                'Tôi sẽ đến cứu',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
             ),
           ),
         ],
@@ -180,8 +253,7 @@ class EmergencyDetailScreen extends StatelessWidget {
   }
 
   Future<void> _openGps(double lat, double lng) async {
-    final uri = Uri.parse(
-        'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng&travelmode=driving');
+    final uri = Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
@@ -212,10 +284,7 @@ class _InfoRow extends StatelessWidget {
             width: 80,
             child: Text(
               '$label:',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
           ),
           Expanded(
@@ -257,9 +326,7 @@ class _ActionButton extends StatelessWidget {
         backgroundColor: color,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }

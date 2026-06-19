@@ -1,9 +1,13 @@
 // lib/view/account_screen.dart
 import 'package:appcaucuu/app_provider.dart';
 import 'package:appcaucuu/service/auth_service.dart';
+import 'package:appcaucuu/service/silent_mode_service.dart';
+import 'package:appcaucuu/silent_mode/silent_mode_screen.dart';
 import 'package:appcaucuu/theme/constant.dart';
 import 'package:appcaucuu/view/auth/login_screen.dart';
+import 'package:appcaucuu/view/diary_screen.dart';
 import 'package:appcaucuu/view/relatives_screen.dart';
+import 'package:appcaucuu/view/reward_screen.dart'; // Đã kết nối sang màn hình thưởng
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -67,7 +71,7 @@ class AccountScreen extends StatelessWidget {
 
               const SizedBox(height: 28),
 
-              // ==================== DANH SÁCH NGƯỜI THÂN ====================
+              // ==================== LIÊN KẾT & KHEN THƯỞNG ====================
               _SectionCard(
                 title: 'Liên kết',
                 items: [
@@ -79,6 +83,48 @@ class AccountScreen extends StatelessWidget {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(builder: (_) => const RelativesScreen()),
+                    ),
+                  ),
+                  // Thêm mục Hệ thống Khen thưởng tại đây
+                  _MenuItem(
+                    icon: Icons.emoji_events_outlined,
+                    label: 'Hệ thống Khen thưởng',
+                    subtitle: 'Xem huy hiệu & Bảng xếp hạng Anh hùng',
+                    color: const Color(0xFFFFB300), // Màu vàng cam vinh danh
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const RewardScreen()),
+                    ),
+                  ),
+                  // Thêm mục Nhật ký cá nhân tại đây
+                  _MenuItem(
+                    icon: Icons.book_outlined,
+                    label: 'Nhật ký của tôi',
+                    subtitle: 'Ghi lại cảm xúc và những điều muốn nhớ',
+                    color: const Color(0xFF8E24AA),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const DiaryScreen()),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // ==================== BẢO MẬT NÂNG CAO ====================
+              _SectionCard(
+                title: 'Bảo mật nâng cao',
+                items: [
+                  _MenuItem(
+                    icon: Icons.volume_off,
+                    label: 'Chế độ im lặng',
+                    subtitle: context.watch<SilentModeService>().isSilentModeActive
+                        ? '🟢 Đang BẬT — App đang ẩn'
+                        : 'Ẩn SOS khi bị ép kiểm tra điện thoại',
+                    color: const Color(0xFF1A1A2E),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SilentModeScreen()),
                     ),
                   ),
                 ],
@@ -312,6 +358,8 @@ class AccountScreen extends StatelessWidget {
               _GuideItem('3', '🤖 AI trợ lý', 'Hỏi AI về xử lý khẩn cấp, ra lệnh bằng giọng nói để AI gọi giúp bạn.'),
               _GuideItem('4', '👨‍👩‍👧 Người thân', 'Thêm danh sách người thân để gửi cầu cứu riêng đến họ.'),
               _GuideItem('5', '🏥 Cơ quan gần nhất', 'Xem bản đồ và gọi điện cho công an, PCCC, bệnh viện gần nhất.'),
+              _GuideItem('6', '📖 Nhật ký', 'Ghi lại cảm xúc hằng ngày trong mục Tài khoản → Nhật ký của tôi.'),
+              _GuideItem('7', '🥷 Chế độ im lặng', 'Khi bật, mở app sẽ thấy màn hình ngụy trang. Giữ 2 giây góc trên-trái để quay lại app thật.'),
             ],
           ),
         ),
@@ -346,8 +394,7 @@ class AccountScreen extends StatelessWidget {
   }
 }
 
-// ==================== WIDGETS ====================
-
+// ==================== WIDGETS TĨNH (GIỮ NGUYÊN) ====================
 class _SectionCard extends StatelessWidget {
   final String title;
   final List<_MenuItem> items;

@@ -1,6 +1,9 @@
+import 'package:appcaucuu/service/ekyc_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
+// Hãy chắc chắn đường dẫn import này chính xác với dự án của bạn:
+// import 'package:appcaucuu/service/ekyc_service.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -56,6 +59,13 @@ class AuthService {
     required String password,
   }) async {
     try {
+      // ĐÃ ĐƯA LOGIC KIỂM TRA THIẾT BỊ VÀO ĐÚNG HÀM signIn()
+      // Giả định EkycService đã được import và định nghĩa chính xác
+      final isBanned = await EkycService.instance.isDeviceBanned();
+      if (isBanned) {
+        throw 'Thiết bị này đã bị khóa vĩnh viễn do vi phạm.';
+      }
+
       final UserCredential result = await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
@@ -66,6 +76,9 @@ class AuthService {
       return await getUserData(user.uid);
     } on FirebaseAuthException catch (e) {
       throw _handleAuthError(e);
+    } catch (e) {
+      // Catch thêm các lỗi custom string (như lỗi bị khóa thiết bị bên trên quăng ra)
+      rethrow;
     }
   }
 
@@ -138,3 +151,4 @@ class AuthService {
     }
   }
 }
+

@@ -1,3 +1,5 @@
+// lib/models/user_model.dart
+// THÊM MỚI: h3Index để lưu vị trí H3 của người dùng
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class UserModel {
@@ -12,6 +14,12 @@ class UserModel {
   final DateTime? createdAt;
   final List<String> relativeIds;
 
+  // ── MỚI: H3 Index ────────────────────────────────────────────────────────
+  /// H3 cell index (hex string, resolution 7 ≈ 5 km²) – lưu cùng lat/lng.
+  /// FirestoreService dùng field này cho truy vấn whereIn thay vì tải all.
+  /// Ví dụ giá trị: '87776d56affffff' (TP.HCM, res 7)
+  final String? h3Index;
+
   UserModel({
     required this.uid,
     required this.fullName,
@@ -23,12 +31,12 @@ class UserModel {
     this.fcmToken,
     this.createdAt,
     this.relativeIds = const [],
+    this.h3Index,
   });
 
-  // FIX: Thêm getter name để home_screen dùng user?.name
+  // Giữ nguyên các getter hiện có
   String get name => fullName;
 
-  // FIX: Thêm getter initials để account_screen, home_screen dùng
   String get initials {
     final parts = fullName.trim().split(' ');
     if (parts.length >= 2) {
@@ -39,7 +47,6 @@ class UserModel {
     return '?';
   }
 
-  // FIX: fromMap nhận đúng (Map, String uid)
   factory UserModel.fromMap(Map<String, dynamic> map, [String? docId]) {
     return UserModel(
       uid: docId ?? map['uid'] ?? '',
@@ -52,6 +59,8 @@ class UserModel {
       fcmToken: map['fcmToken'],
       createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
       relativeIds: List<String>.from(map['relativeIds'] ?? []),
+      // ── MỚI ──
+      h3Index: map['h3Index'],
     );
   }
 
@@ -69,6 +78,8 @@ class UserModel {
           ? Timestamp.fromDate(createdAt!)
           : FieldValue.serverTimestamp(),
       'relativeIds': relativeIds,
+      // ── MỚI ──
+      if (h3Index != null) 'h3Index': h3Index,
     };
   }
 
@@ -83,6 +94,7 @@ class UserModel {
     String? fcmToken,
     DateTime? createdAt,
     List<String>? relativeIds,
+    String? h3Index,
   }) {
     return UserModel(
       uid: uid ?? this.uid,
@@ -95,6 +107,7 @@ class UserModel {
       fcmToken: fcmToken ?? this.fcmToken,
       createdAt: createdAt ?? this.createdAt,
       relativeIds: relativeIds ?? this.relativeIds,
+      h3Index: h3Index ?? this.h3Index,
     );
   }
 }

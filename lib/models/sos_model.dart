@@ -1,5 +1,7 @@
 // lib/models/sos_model.dart
+// THÊM MỚI: h3Index (H3 hexagonal grid), indoorData (IPS)
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'indoor_location_data.dart';
 
 // ===================== SosModel =====================
 class SosModel {
@@ -15,6 +17,15 @@ class SosModel {
   final bool isActive;
   final DateTime createdAt;
 
+  // ── MỚI: H3 Hexagonal Spatial Index ─────────────────────────────────────
+  /// Chỉ số tế bào H3 (hex string, resolution 8 ≈ 0.74 km²).
+  /// Dùng để truy vấn Firestore theo vùng thay vì lọc toàn bộ.
+  final String? h3Index;
+
+  // ── MỚI: Dữ liệu định vị trong nhà (IPS) ─────────────────────────────────
+  /// null nếu người dùng ở ngoài trời.
+  final IndoorLocationData? indoorData;
+
   SosModel({
     required this.id,
     required this.userId,
@@ -27,6 +38,8 @@ class SosModel {
     this.targetAudience = 'all',
     this.isActive = true,
     required this.createdAt,
+    this.h3Index,
+    this.indoorData,
   });
 
   factory SosModel.fromMap(Map<String, dynamic> map, String docId) {
@@ -42,6 +55,12 @@ class SosModel {
       targetAudience: map['targetAudience'] ?? 'all',
       isActive: map['isActive'] ?? true,
       createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      // ── MỚI ──
+      h3Index: map['h3Index'],
+      indoorData: map['indoorData'] != null
+          ? IndoorLocationData.fromMap(
+          Map<String, dynamic>.from(map['indoorData']))
+          : null,
     );
   }
 
@@ -57,7 +76,20 @@ class SosModel {
       'targetAudience': targetAudience,
       'isActive': isActive,
       'createdAt': Timestamp.fromDate(createdAt),
+      // ── MỚI ──
+      if (h3Index != null) 'h3Index': h3Index,
+      if (indoorData != null) 'indoorData': indoorData!.toMap(),
     };
+  }
+
+  /// Getter tiện lợi: vị trí hiển thị cho UI
+  String get locationSummary {
+    if (indoorData != null &&
+        indoorData!.environment != IndoorEnvironment.outdoor) {
+      return indoorData!.summaryText;
+    }
+    return 'Ngoài trời (${latitude.toStringAsFixed(5)}, '
+        '${longitude.toStringAsFixed(5)})';
   }
 }
 
@@ -67,10 +99,17 @@ class ChatMessage {
   final bool isUser;
   final DateTime timestamp;
 
+  final bool isVoice;
+  final bool isAction;
+  final String? actionType;
+
   ChatMessage({
     required this.text,
     required this.isUser,
     required this.timestamp,
+    this.isVoice = false,
+    this.isAction = false,
+    this.actionType,
   });
 }
 
